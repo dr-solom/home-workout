@@ -1,11 +1,12 @@
 (function () {
   'use strict';
-  var D = window.DATA;
+  var D = window.DATA, M = window.MOTION;
   var KEY = 'hw.v1';
   var app = document.getElementById('app');
   var sheet = document.getElementById('sheet');
   var sheetBody = document.getElementById('sheet-body');
   var restbar = document.getElementById('restbar');
+  var CHECK = '<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.6l5.3 5.3L20 7.2"/></svg>';
 
   /* ---------------- state ---------------- */
   function todayISO() {
@@ -13,8 +14,8 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
   function parseISO(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
-  function addDays(s, n) { var d = parseISO(s); d.setDate(d.getDate() + n); return d; }
   function isoOf(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function addDays(s, n) { var d = parseISO(s); d.setDate(d.getDate() + n); return d; }
 
   var S = load();
   function load() {
@@ -22,14 +23,11 @@
       var raw = localStorage.getItem(KEY);
       if (raw) { var o = JSON.parse(raw); if (o && o.start) return o; }
     } catch (e) {}
-    return { start: todayISO(), log: {}, rest: 75 };
+    return { start: todayISO(), log: {}, rest: 75, lastWelcome: '' };
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
-  function weekIndex() {
-    var diff = Math.floor((parseISO(todayISO()) - parseISO(S.start)) / 86400000);
-    return Math.max(0, Math.floor(diff / 7));
-  }
+  function weekIndex() { return Math.max(0, Math.floor((parseISO(todayISO()) - parseISO(S.start)) / 86400000 / 7)); }
   function weekStart(w) { return addDays(S.start, w * 7); }
   function session(date, dayId) { return (S.log[date] && S.log[date][dayId]) || null; }
   function ensure(date, dayId) {
@@ -40,20 +38,21 @@
   function setsDone(date, dayId, exId) { var s = session(date, dayId); return (s && s.sets[exId]) || 0; }
   function setCount(ex) { return Math.max(1, parseInt(ex.sets, 10) || 1); }
   function totalSets(day) { return day.ex.reduce(function (a, e) { return a + setCount(e); }, 0); }
-  function doseHTML(ex) {
-    var m = String(ex.reps).match(/^\s*([\d]+\s*[-–]\s*[\d]+|[\d]+)\s*(.*)$/);
-    var nums = m ? m[1] : String(ex.reps), unit = m ? m[2] : '';
-    var pre = (ex.sets && ex.sets !== '-') ? ex.sets + '×' : '';
-    return '<b class="num" dir="ltr">' + pre + nums + '</b>' + (unit ? '<small>' + esc(unit) + '</small>' : '');
+  function dayById(id) { return D.days.filter(function (d) { return d.id === id; })[0]; }
+  function findEx(id) {
+    for (var i = 0; i < D.days.length; i++) {
+      var f = D.days[i].ex.filter(function (e) { return e.id === id; })[0];
+      if (f) return f;
+    }
+    return null;
   }
   function isDayDone(date, dayId) {
-    var day = D.days.filter(function (d) { return d.id === dayId; })[0];
+    var day = dayById(dayId);
     if (!day) return false;
     return day.ex.every(function (ex) { return setsDone(date, dayId, ex.id) >= setCount(ex); });
   }
   function dayProgress(date, dayId) {
-    var day = D.days.filter(function (d) { return d.id === dayId; })[0];
-    var tot = 0, done = 0;
+    var day = dayById(dayId), tot = 0, done = 0;
     day.ex.forEach(function (ex) { var c = setCount(ex); tot += c; done += Math.min(c, setsDone(date, dayId, ex.id)); });
     return { done: done, total: tot, pct: Math.round(done / tot * 100) };
   }
@@ -76,8 +75,7 @@
 
   /* ---------------- progression ---------------- */
   function target(ex, w) {
-    var p = ex.prog, hi = p.high + p.step * w;
-    var val = Math.min(hi, p.cap);
+    var p = ex.prog, val = Math.min(p.high + p.step * w, p.cap);
     return { val: val, capped: val >= p.cap, unit: p.unit };
   }
   function targetLine(ex, w) {
@@ -88,26 +86,43 @@
   }
 
   /* ---------------- helpers ---------------- */
-  var openEx = {};
-  var doneNotified = {};
-  function el(html) { var t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; }
-  function numIso(s) {
-    return String(s).replace(/(\d+(?:[.,]\d+)?\s*[°%]?)/g, '<bdi dir="ltr">$1</bdi>');
-  }
+  var openEx = {}, doneNotified = {};
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
-  function buzz(ms) { if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
+  function numIso(s) { return String(s).replace(/(\d+(?:[.,]\d+)?\s*[°%]?)/g, '<bdi dir="ltr">$1</bdi>'); }
+  function buzz(ms) { M.buzz(ms); }
   function toast(msg) {
-    var t = el('<div class="toast">' + esc(msg) + '</div>');
+    var t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
     document.body.appendChild(t);
-    setTimeout(function () { t.remove(); }, 1700);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 1800);
+  }
+
+  /* ---------------- header ---------------- */
+  var lastRingPct = -1;
+  function updateRing() {
+    var pct;
+    if (route.view === 'day') pct = dayProgress(todayISO(), route.day).pct / 100;
+    else pct = completedDaysThisWeek().length / 3;
+    var c = document.getElementById('ring-fg');
+    if (c) M.ring(c, pct);
+    if (lastRingPct >= 0 && pct > lastRingPct + 0.001) {
+      var h = document.getElementById('hdr-heart');
+      if (h) { h.classList.remove('fast'); void h.offsetWidth; h.classList.add('fast'); }
+    }
+    lastRingPct = pct;
+  }
+  function updateChip() {
+    var done = completedDaysThisWeek().length;
+    document.getElementById('week-num').textContent = 'أسبوع ' + (weekIndex() + 1);
+    document.getElementById('week-days').textContent = done + '/3';
   }
 
   /* ---------------- views ---------------- */
   function viewHome() {
-    var w = weekIndex(), date = todayISO(), doneIds = completedDaysThisWeek();
+    var date = todayISO(), doneIds = completedDaysThisWeek();
     var next = D.days.filter(function (d) { return doneIds.indexOf(d.id) < 0; })[0];
-    var head = '<div class="section-head"><h2>أيام التمرين</h2><span>3 أيام في الأسبوع</span></div>';
-    var banner = '';
+    var banner;
     if (next) {
       var np = dayProgress(date, next.id);
       banner = '<div class="today">' +
@@ -117,30 +132,34 @@
     } else {
       banner = '<div class="today"><div class="t-txt"><b>خلصت التلات أيام الأسبوع ده</b><small>برافو عليك — الأسبوع الجاي زوّد عدتين على كل تمرين</small></div></div>';
     }
-    var cards = D.days.map(function (day) {
+    var cards = D.days.map(function (day, i) {
       var p = dayProgress(date, day.id), done = isDayDone(date, day.id);
-      return '<button class="daycard' + (done ? ' is-done' : '') + '" data-go="' + day.id + '" type="button">' +
+      return '<button class="daycard' + (done ? ' is-done' : '') + '" data-go="' + day.id + '" style="--i:' + (i + 1) + '" type="button">' +
         '<div class="daycard-top"><span class="day-letter">' + day.id + '</span>' +
         '<div><h3>' + esc(day.title) + '</h3><div class="meta">' + day.ex.length + ' تمارين · ' + totalSets(day) + ' مجموعة</div></div></div>' +
         '<div class="daycard-foot">' +
-        (done ? '<span class="done-flag">✓ خلصته</span>' : '<div class="bar"><i style="width:' + p.pct + '%"></i></div>') +
+        (done ? '<span class="done-flag">' + CHECK + ' خلصته</span>' : '<div class="bar"><i style="width:' + p.pct + '%"></i></div>') +
         '<span class="go">افتح ›</span></div></button>';
     }).join('');
-    app.innerHTML = '<div class="fade">' + banner + head + '<div class="day-list">' + cards + '</div></div>';
-    updateChip();
+    app.innerHTML = '<div class="fade">' + banner +
+      '<div class="section-head"><h2>أيام التمرين</h2><span>3 أيام في الأسبوع</span></div>' +
+      '<div class="day-list stagger">' + cards + '</div></div>';
   }
 
   function viewDay(dayId) {
-    var day = D.days.filter(function (d) { return d.id === dayId; })[0];
+    var day = dayById(dayId);
     if (!day) return viewHome();
     var date = todayISO(), w = weekIndex();
-    var exs = day.ex.map(function (ex) {
-      var c = setCount(ex), d = setsDone(date, dayId, ex.id), done = d >= c;
+    var p = dayProgress(date, dayId);
+    var exs = day.ex.map(function (ex, idx) {
+      var c = setCount(ex), d = setsDone(date, dayId, ex.id), done = d >= c, open = !!openEx[ex.id];
       var chips = '';
-      for (var i = 1; i <= c; i++) chips += '<button class="set' + (i <= d ? ' on' : '') + '" data-set="' + ex.id + '" data-i="' + i + '" type="button" aria-label="مجموعة ' + i + '">' + (i <= d ? '✓' : i) + '</button>';
-      chips += '<button class="set-done' + (done ? ' on' : '') + '" data-alldone="' + ex.id + '" type="button">' + (done ? 'خلصت ✓' : 'خلصت') + '</button>';
-      var open = !!openEx[ex.id];
-      return '<article class="ex' + (done ? ' is-done' : '') + (open ? ' is-open' : '') + '" data-ex="' + ex.id + '">' +
+      for (var i = 1; i <= c; i++) {
+        chips += '<button class="set' + (i <= d ? ' on' : '') + '" data-set="' + ex.id + '" data-i="' + i + '" type="button" aria-label="مجموعة ' + i + '">' +
+          (i <= d ? CHECK : i) + '</button>';
+      }
+      chips += '<button class="set-done' + (done ? ' on' : '') + '" data-alldone="' + ex.id + '" type="button">' + (done ? 'خلصت ' + CHECK : 'خلصت') + '</button>';
+      return '<article class="ex' + (done ? ' is-done' : '') + (open ? ' is-open' : '') + '" data-ex="' + ex.id + '" style="--i:' + (idx + 1) + '">' +
         '<div class="ex-head"><span class="ex-n">' + ex.n + '</span>' +
         '<div class="ex-titles"><h4>' + esc(ex.ar) + '</h4><div class="en">' + esc(ex.en) + '</div></div>' +
         '<div class="dose">' + doseHTML(ex) + '</div></div>' +
@@ -161,12 +180,22 @@
     app.innerHTML = '<div class="fade">' +
       '<button class="back" data-back="1" type="button">‹ كل الأيام</button>' +
       '<div class="day-title"><span class="day-letter">' + day.id + '</span><h2>' + esc(day.title) + '</h2></div>' +
+      '<div class="daybar' + (p.pct >= 100 ? ' full' : '') + '" id="daybar">' +
+      '<div class="lbl"><span>تقدم النهارده</span><b><span class="num">' + p.done + ' / ' + p.total + '</span> · ' + p.pct + '%</b></div>' +
+      '<div class="track"><i style="width:' + p.pct + '%"></i></div></div>' +
       '<section class="warmup" id="warmup"><button class="warmup-head" data-warm="1" type="button">' +
-      '<span class="w-ico"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3s5 4.2 5 8.6a5 5 0 0 1-10 0c0-1.6.7-3 1.6-4.2.4 1 1.2 1.9 2.1 2.2C10.9 7.6 11.4 5.2 12 3z" fill="currentColor"/></svg></span><div><b>تسخين 5 دقايق</b><small>قبل أي تمرين — مهم عشان متتعبش</small></div>' +
+      '<span class="w-ico"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3s5 4.2 5 8.6a5 5 0 0 1-10 0c0-1.6.7-3 1.6-4.2.4 1 1.2 1.9 2.1 2.2C10.9 7.6 11.4 5.2 12 3z" fill="currentColor"/></svg></span>' +
+      '<div><b>تسخين 5 دقايق</b><small>قبل أي تمرين — مهم عشان متتعبش</small></div>' +
       '<span class="chev">⌄</span></button>' +
       '<ul class="warmup-list">' + warm + '<li><div class="warmup-timer"><button class="w-btn" data-warm-timer="300" type="button">ابدأ مؤقت التسخين 5:00</button></div></li></ul></section>' +
-      '<div class="ex-list">' + exs + '</div></div>';
-    updateChip();
+      '<div class="ex-list stagger">' + exs + '</div></div>';
+  }
+
+  function doseHTML(ex) {
+    var m = String(ex.reps).match(/^\s*(\d+\s*[-–]\s*\d+|\d+)\s*(.*)$/);
+    var nums = m ? m[1] : String(ex.reps), unit = m ? m[2] : '';
+    var pre = (ex.sets && ex.sets !== '-') ? ex.sets + '×' : '';
+    return '<b class="num" dir="ltr">' + pre + nums + '</b>' + (unit ? '<small>' + esc(unit) + '</small>' : '');
   }
 
   function viewProgress() {
@@ -175,50 +204,104 @@
       var done = doneIds.indexOf(day.id) >= 0;
       return '<div class="wk-day' + (done ? ' is-done' : '') + '"><div class="d">يوم ' + day.id + '</div><div class="s">' + (done ? 'خلصته ✓' : 'لسه') + '</div></div>';
     }).join('');
-    var plan = D.days.map(function (day) {
+    var plan = D.days.map(function (day, di) {
       var rows = day.ex.map(function (ex) {
         var t = target(ex, w);
         var right = '<span class="tg num"><bdi dir="ltr">' + t.val + '</bdi> ' + t.unit + '</span>';
         var sub = t.capped ? '<div class="plan-row plan-hard"><span class="nm">صعّب الحركة: ' + esc(ex.prog.hard) + '</span></div>' : '';
         return '<div class="plan-row"><span class="nm">' + esc(ex.ar) + '</span>' + right + '</div>' + sub;
       }).join('');
-      return '<div class="plan-card"><div class="section-head" style="margin:0 0 6px"><h2>يوم ' + day.id + ' — ' + esc(day.title) + '</h2></div>' + rows + '</div>';
+      return '<div class="plan-card" style="--i:' + (di + 3) + '"><div class="section-head" style="margin:0 0 6px"><h2>يوم ' + day.id + ' — ' + esc(day.title) + '</h2></div>' + rows + '</div>';
     }).join('');
 
-    app.innerHTML = '<div class="fade">' +
-      '<div class="p-hero"><h2>أسبوع ' + (w + 1) + '</h2><p>كل أسبوع زوّد عدتين على كل تمرين، ولما توصل <bdi dir="ltr">3×15</bdi> صعّب الحركة.</p>' +
+    app.innerHTML = '<div class="fade stagger">' +
+      '<div class="p-hero" style="--i:0"><h2>أسبوع ' + (w + 1) + '</h2><p>كل أسبوع زوّد عدتين على كل تمرين، ولما توصل <bdi dir="ltr">3×15</bdi> صعّب الحركة.</p>' +
       '<div class="p-stats"><div class="stat"><b class="num">' + sessions + '</b><small>جلسة خلصتها</small></div>' +
       '<div class="stat"><b class="num">' + doneIds.length + '/3</b><small>أيام الأسبوع ده</small></div>' +
       '<div class="stat"><b class="num">' + (w + 1) + '</b><small>الأسبوع</small></div></div></div>' +
-      '<div class="section-head"><h2>أيام الأسبوع ده</h2><span>الهدف 3 أيام</span></div>' +
-      '<div class="week-grid">' + grid + '</div>' +
-      '<div class="section-head"><h2>هدف كل تمرين الأسبوع ده</h2><span>تدرج تلقائي</span></div>' +
+      '<div class="section-head" style="--i:1"><h2>أيام الأسبوع ده</h2><span>الهدف 3 أيام</span></div>' +
+      '<div class="week-grid" style="--i:2">' + grid + '</div>' +
+      '<div class="section-head" style="--i:3"><h2>هدف كل تمرين الأسبوع ده</h2><span>تدرج تلقائي</span></div>' +
       plan +
-      '<p class="note">لو حسّيت إن التمرين بقى سهل، ابدأ بالتدرج اللي فوق. ولو وجعك حاجة، وقف وارتاح يوم.</p>' +
-      '<p class="note">عشان يفتح من غير نت: افتح التطبيق مرة وانتى متوصل، وبعدها من قائمة المتصفح اختار «إضافة إلى الشاشة الرئيسية».</p>' +
+      '<p class="note" style="--i:9">لو حسّيت إن التمرين بقى سهل، ابدأ بالتدرج اللي فوق. ولو وجعك حاجة، وقف وارتاح يوم.</p>' +
+      '<p class="note" style="--i:10">عشان يفتح من غير نت: افتح التطبيق مرة وانتى متوصل، وبعدها من قائمة المتصفح اختار «إضافة إلى الشاشة الرئيسية».</p>' +
       '<button class="reset" id="reset" type="button">ابدأ من جديد (هيمسح التقدم)</button>' +
       '</div>';
-    updateChip();
-    var rst = document.getElementById('reset');
-    var armed = false;
+    var rst = document.getElementById('reset'), armed = false;
     rst.addEventListener('click', function () {
-      if (!armed) { armed = true; rst.textContent = 'متأكد؟ دوس تاني'; rst.style.color = '#FFAE7E'; setTimeout(function () { armed = false; rst.textContent = 'ابدأ من جديد (هيمسح التقدم)'; rst.style.color = ''; }, 4000); return; }
-      S = { start: todayISO(), log: {}, rest: S.rest || 75 }; save(); toast('بدأنا من جديد'); location.hash = '#/'; render();
+      if (!armed) {
+        armed = true; rst.textContent = 'متأكد؟ دوس تاني'; rst.style.color = '#FFAE7E';
+        setTimeout(function () { armed = false; rst.textContent = 'ابدأ من جديد (هيمسح التقدم)'; rst.style.color = ''; }, 4000);
+        return;
+      }
+      S = { start: todayISO(), log: {}, rest: S.rest || 75, lastWelcome: todayISO() };
+      save(); toast('بدأنا من جديد'); location.hash = '#/';
     });
   }
 
-  function updateChip() {
-    var w = weekIndex(), done = completedDaysThisWeek().length;
-    document.getElementById('week-num').textContent = 'أسبوع ' + (w + 1);
-    document.getElementById('week-days').textContent = done + '/3';
+  /* ---------------- in-place sync after a tick ---------------- */
+  function syncDay(dayId, opts) {
+    opts = opts || {};
+    var date = todayISO(), day = dayById(dayId);
+    day.ex.forEach(function (ex) {
+      var card = app.querySelector('.ex[data-ex="' + ex.id + '"]');
+      if (!card) return;
+      var c = setCount(ex), d = setsDone(date, dayId, ex.id), done = d >= c;
+      var chips = card.querySelectorAll('.set');
+      for (var i = 0; i < chips.length; i++) {
+        var on = (i + 1) <= d;
+        chips[i].classList.toggle('on', on);
+        if (on) chips[i].innerHTML = CHECK; else chips[i].textContent = String(i + 1);
+      }
+      var allBtn = card.querySelector('[data-alldone]');
+      if (allBtn) {
+        allBtn.classList.toggle('on', done);
+        allBtn.innerHTML = done ? 'خلصت ' + CHECK : 'خلصت';
+      }
+      var wasDone = card.classList.contains('is-done');
+      card.classList.toggle('is-done', done);
+      if (done && !wasDone && opts.justEx === ex.id) {
+        card.classList.remove('just-done'); void card.offsetWidth; card.classList.add('just-done');
+      }
+    });
+    if (opts.chip) {
+      var chip = app.querySelector('.set[data-set="' + opts.chip.id + '"][data-i="' + opts.chip.i + '"]');
+      if (chip) { chip.classList.remove('just'); void chip.offsetWidth; chip.classList.add('just'); }
+      var ab = app.querySelector('[data-alldone="' + opts.chip.id + '"]');
+      if (ab && ab.classList.contains('on')) { ab.classList.remove('just'); void ab.offsetWidth; ab.classList.add('just'); }
+    }
+    var bar = document.getElementById('daybar');
+    if (bar) {
+      var p = dayProgress(date, dayId);
+      bar.querySelector('.track>i').style.width = p.pct + '%';
+      bar.querySelector('.num').textContent = p.done + ' / ' + p.total;
+      bar.querySelector('.lbl b').lastChild.textContent = ' · ' + p.pct + '%';
+      bar.classList.toggle('full', p.pct >= 100);
+    }
+    updateRing();
+    updateChip();
+    var finished = isDayDone(date, dayId);
+    if (finished && !doneNotified[date + dayId]) {
+      doneNotified[date + dayId] = 1;
+      M.celebrate();
+      M.buzz([40, 60, 120]);
+      toast('خلصت يوم ' + dayId + ' كله — برافو');
+    }
   }
 
   /* ---------------- rest timer ---------------- */
   var rt = { left: 0, total: 75, id: null, running: false };
+  var CIRC = 2 * Math.PI * 24;
   function fmt(s) { return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
   function paintRest() {
-    document.getElementById('rest-time').textContent = fmt(Math.max(0, rt.left));
-    restbar.classList.toggle('is-done', rt.left <= 0);
+    var t = document.getElementById('rest-time');
+    t.textContent = fmt(Math.max(0, rt.left));
+    var arc = document.getElementById('rest-arc');
+    if (arc) {
+      arc.style.strokeDasharray = CIRC + ' ' + CIRC;
+      arc.style.strokeDashoffset = CIRC * (1 - Math.max(0, Math.min(1, rt.left / rt.total)));
+    }
+    restbar.classList.toggle('done', rt.left <= 0);
     document.getElementById('rest-toggle').textContent = rt.running ? 'وقف' : (rt.left <= 0 ? 'تمام' : 'كمّل');
     Array.prototype.forEach.call(document.querySelectorAll('#rest-opts button'), function (b) {
       b.classList.toggle('is-on', +b.dataset.sec === rt.total);
@@ -231,15 +314,25 @@
     rt.id = setInterval(function () {
       if (!rt.running) return;
       rt.left--;
-      if (rt.left <= 0) { clearInterval(rt.id); rt.running = false; beep(); buzz([120, 80, 120]); }
       paintRest();
+      var t = document.getElementById('rest-time');
+      if (rt.left <= 5 && rt.left > 0) { t.classList.remove('tick'); void t.offsetWidth; t.classList.add('tick'); }
+      if (rt.left <= 0) {
+        clearInterval(rt.id); rt.running = false;
+        beep(); M.buzz([120, 80, 120]);
+        M.burst(window.innerWidth / 2, window.innerHeight - 150, 24, 2.4);
+      }
     }, 1000);
   }
-  function stopRest() { clearInterval(rt.id); rt.running = false; restbar.hidden = true; document.body.classList.remove('rest-on'); }
+  function stopRest() {
+    clearInterval(rt.id); rt.running = false;
+    restbar.hidden = true; restbar.classList.remove('done');
+    document.body.classList.remove('rest-on');
+  }
   function beep() {
     try {
       var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-      var ac = new C(); var o = ac.createOscillator(); var g = ac.createGain();
+      var ac = new C(), o = ac.createOscillator(), g = ac.createGain();
       o.type = 'sine'; o.frequency.value = 880; g.gain.value = 0.12;
       o.connect(g); g.connect(ac.destination); o.start();
       o.frequency.setValueAtTime(1180, ac.currentTime + 0.18);
@@ -249,16 +342,10 @@
   }
 
   /* ---------------- video sheet ---------------- */
-  function findEx(id) {
-    for (var i = 0; i < D.days.length; i++) {
-      var f = D.days[i].ex.filter(function (e) { return e.id === id; })[0];
-      if (f) return f;
-    }
-    return null;
-  }
   function openVideo(id) {
     var ex = findEx(id); if (!ex) return;
-    sheetBody.innerHTML = '<div class="sheet-head"><h3>' + esc(ex.ar) + ' — <bdi dir="ltr">' + (ex.sets && ex.sets !== '-' ? ex.sets + '×' : '') + esc(ex.reps) + '</bdi></h3>' +
+    sheetBody.innerHTML = '<div class="sheet-head"><h3>' + esc(ex.ar) + ' — <bdi dir="ltr">' +
+      (ex.sets && ex.sets !== '-' ? ex.sets + '×' : '') + esc(ex.reps) + '</bdi></h3>' +
       '<button class="x-btn" data-close="1" type="button">✕</button></div>' +
       '<div class="frame-wrap"><iframe src="https://www.youtube-nocookie.com/embed/' + ex.vid + '?rel=0&modestbranding=1&playsinline=1&hl=ar" title="' + esc(ex.ar) + '" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen loading="lazy"></iframe></div>' +
       '<div class="sheet-links"><a class="pri" href="' + ex.video + '" target="_blank" rel="noopener">افتح على يوتيوب</a>' +
@@ -267,6 +354,22 @@
     sheet.hidden = false;
   }
   function closeSheet() { sheet.hidden = true; sheetBody.innerHTML = ''; }
+
+  /* ---------------- welcome ---------------- */
+  function maybeWelcome() {
+    var w = document.getElementById('welcome');
+    if (!w || S.lastWelcome === todayISO()) return;
+    var doneIds = completedDaysThisWeek();
+    var next = D.days.filter(function (d) { return doneIds.indexOf(d.id) < 0; })[0];
+    if (!next) { S.lastWelcome = todayISO(); save(); return; }
+    document.getElementById('w-title').textContent = 'يلا نبدأ يوم ' + next.id;
+    document.getElementById('w-sub').textContent = '5 دقايق تسخين · ' + next.ex.length + ' تمارين · بدون أدوات';
+    w.hidden = false;
+    var hide = function () { w.hidden = true; };
+    document.getElementById('w-go').onclick = hide;
+    setTimeout(hide, 2800);
+    S.lastWelcome = todayISO(); save();
+  }
 
   /* ---------------- events ---------------- */
   document.addEventListener('click', function (ev) {
@@ -279,30 +382,32 @@
     if (t.dataset.warm) { document.getElementById('warmup').classList.toggle('is-open'); return; }
     if (t.dataset.warmTimer) { startRest(+t.dataset.warmTimer); return; }
     if (t.dataset.video) { openVideo(t.dataset.video); return; }
-    if (t.dataset.more) { var card = t.closest('.ex'); var oid = card.dataset.ex; openEx[oid] = !openEx[oid]; card.classList.toggle('is-open', !!openEx[oid]); t.textContent = openEx[oid] ? 'اقفل الشرح' : 'الشرح'; return; }
+    if (t.dataset.more) {
+      var card = t.closest('.ex'), oid = card.dataset.ex;
+      openEx[oid] = !openEx[oid];
+      card.classList.toggle('is-open', !!openEx[oid]);
+      t.textContent = openEx[oid] ? 'اقفل الشرح' : 'الشرح';
+      return;
+    }
     if (t.dataset.alldone) {
-      var aid = t.dataset.alldone, aday = currentDay(), adate = todayISO(), aex = findEx(aid);
-      if (!aex || !aday) return;
-      var as = ensure(adate, aday), ac = setCount(aex);
-      var was = (as.sets[aid] || 0) >= ac;
-      as.sets[aid] = was ? 0 : ac;
+      var aid = t.dataset.alldone, aex = findEx(aid);
+      if (!aex || route.view !== 'day') return;
+      var as = ensure(todayISO(), route.day), ac = setCount(aex);
+      var wasAll = (as.sets[aid] || 0) >= ac;
+      as.sets[aid] = wasAll ? 0 : ac;
       save();
-      if (!was) { startRest(S.rest || 75); buzz(40); }
-      var d2 = isDayDone(adate, aday);
-      render();
-      if (d2 && !was && !doneNotified[adate + aday]) { doneNotified[adate + aday] = 1; toast('خلصت يوم ' + aday + ' كله — برافو'); beep(); buzz([60, 60, 140]); }
+      if (!wasAll) { M.buzz(35); startRest(S.rest || 75); M.pop(t); }
+      syncDay(route.day, { justEx: aid });
       return;
     }
     if (t.dataset.set) {
-      var exId = t.dataset.set, i = +t.dataset.i, dayId = currentDay(), date = todayISO();
-      var s = ensure(date, dayId);
-      var cur = s.sets[exId] || 0;
+      if (route.view !== 'day') return;
+      var exId = t.dataset.set, i = +t.dataset.i, date = todayISO();
+      var s = ensure(date, route.day), cur = s.sets[exId] || 0;
       s.sets[exId] = (cur === i) ? i - 1 : i;
       save();
-      if (s.sets[exId] >= i) { startRest(S.rest || 75); buzz(30); }
-      var justDone = isDayDone(date, dayId);
-      render();
-      if (justDone && !doneNotified[date + dayId]) { doneNotified[date + dayId] = 1; toast('خلصت يوم ' + dayId + ' كله — برافو'); beep(); buzz([60, 60, 140]); }
+      if (s.sets[exId] >= i) { M.buzz(25); startRest(S.rest || 75); M.pop(t); }
+      syncDay(route.day, { chip: { id: exId, i: i }, justEx: exId });
       return;
     }
   });
@@ -319,22 +424,28 @@
   });
 
   /* ---------------- router ---------------- */
-  var current = '';
-  function currentDay() { return current === 'day' ? currentDayId : ''; }
-  var currentDayId = '';
+  var route = { view: 'home', day: '' };
   function render() {
     var h = location.hash || '#/';
     var m = h.match(/^#\/day\/([ABC])$/);
+    if (m) { route = { view: 'day', day: m[1] }; }
+    else if (h === '#/progress') { route = { view: 'progress', day: '' }; }
+    else { route = { view: 'home', day: '' }; }
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
-      b.classList.toggle('is-on', (m ? 'train' : (h === '#/progress' ? 'progress' : 'train')) === b.dataset.tab);
+      b.classList.toggle('is-on', (route.view === 'progress' ? 'progress' : 'train') === b.dataset.tab);
     });
-    if (m) { current = 'day'; currentDayId = m[1]; viewDay(m[1]); }
-    else if (h === '#/progress') { current = 'progress'; currentDayId = ''; viewProgress(); }
-    else { current = 'home'; currentDayId = ''; viewHome(); }
-    window.scrollTo(0, 0);
+    M.swap(function () {
+      if (route.view === 'day') viewDay(route.day);
+      else if (route.view === 'progress') viewProgress();
+      else viewHome();
+      window.scrollTo(0, 0);
+    });
+    updateRing();
+    updateChip();
   }
   window.addEventListener('hashchange', render);
   render();
+  setTimeout(maybeWelcome, 450);
 
   /* ---------------- pwa ---------------- */
   if ('serviceWorker' in navigator) {
