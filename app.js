@@ -347,11 +347,20 @@
     sheetBody.innerHTML = '<div class="sheet-head"><h3>' + esc(ex.ar) + ' — <bdi dir="ltr">' +
       (ex.sets && ex.sets !== '-' ? ex.sets + '×' : '') + esc(ex.reps) + '</bdi></h3>' +
       '<button class="x-btn" data-close="1" type="button">✕</button></div>' +
-      '<div class="frame-wrap"><iframe src="https://www.youtube-nocookie.com/embed/' + ex.vid + '?rel=0&modestbranding=1&playsinline=1&hl=ar" title="' + esc(ex.ar) + '" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen loading="lazy"></iframe></div>' +
-      '<div class="sheet-links"><a class="pri" href="' + ex.video + '" target="_blank" rel="noopener">افتح على يوتيوب</a>' +
-      (ex.alt_video ? '<a href="' + ex.alt_video + '" target="_blank" rel="noopener">فيديو أطول (اختياري)</a>' : '') + '</div>' +
-      '<p class="sheet-note">لو الفيديو مش بيفتح، اضغط «افتح على يوتيوب». الفيديو محتاج إنترنت.</p>';
+      '<div class="frame-wrap"><video id="ex-video" controls playsinline preload="metadata" poster="videos/' + ex.id + '.jpg" src="videos/' + ex.id + '.mp4" title="' + esc(ex.ar) + '"></video></div>' +
+      '<div class="sheet-links"><a href="' + ex.video + '" target="_blank" rel="noopener">فيديو أطول على يوتيوب</a>' +
+      (ex.alt_video ? '<a href="' + ex.alt_video + '" target="_blank" rel="noopener">فيديو تاني (اختياري)</a>' : '') + '</div>' +
+      '<p class="sheet-note">شرح الحركة من صنعنا: الأداء الصح، أشهر غلطة، والبديل الأسهل. الفيديو بينزل مرة واحدة وبيشتغل بعد كده من غير إنترنت.</p>';
     sheet.hidden = false;
+    var v = document.getElementById('ex-video');
+    if (v) {
+      v.addEventListener('error', function () {
+        if (!ex.vid || v.dataset.fell) return;
+        v.dataset.fell = '1';
+        var wrap = v.parentNode;
+        wrap.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + ex.vid + '?rel=0&modestbranding=1&playsinline=1&hl=ar" title="' + esc(ex.ar) + '" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen loading="lazy"></iframe>';
+      }, { once: true });
+    }
   }
   function closeSheet() { sheet.hidden = true; sheetBody.innerHTML = ''; }
 
