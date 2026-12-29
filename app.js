@@ -448,7 +448,8 @@
   /* ---------------- video / detail sheet ---------------- */
   function openVideo(id) {
     var ex = findEx(id); if (!ex) return;
-    var body = '<div class="sheet-head"><h3>' + esc(ex.ar) + ' — <bdi dir="ltr">' + (ex.sets && ex.sets !== '-' ? ex.sets + '×' : '') + esc(ex.reps) + ' ' + esc(ex.unit) + '</bdi></h3>' +
+    var dose = '<bdi dir="ltr">' + (ex.sets && ex.sets !== '-' ? ex.sets + '×' : '') + esc(ex.reps) + ' ' + esc(ex.unit) + '</bdi>';
+    var body = '<div class="sheet-head"><h3>' + (ex.local ? dose : esc(ex.ar) + ' — ' + dose) + '</h3>' +
       '<button class="x-btn" data-close="1" type="button">✕</button></div>';
     if (ex.local) {
       body += '<div class="frame-wrap"><video class="exvid" controls playsinline preload="metadata" poster="' + esc(ex.poster) + '" src="' + esc(ex.local) + '"></video>' +
@@ -457,7 +458,7 @@
         '<div class="detail-row"><span class="tag t-ok">اعملها صح</span><span>' + numIso(esc(ex.correct)) + '</span></div>' +
         '<div class="detail-row"><span class="tag t-mis">أشهر غلطة</span><span>' + numIso(esc(ex.mistake)) + '</span></div>' +
         '<div class="detail-row"><span class="tag t-easy">صعب عليك؟</span><span>' + numIso(esc(ex.easier)) + '</span></div></div>' +
-        '<p class="sheet-note">الفيديو بينزل مرة واحدة وبيشتغل بعد كده من غير إنترنت.</p>';
+        '<p class="sheet-note">الفيديو صامت — الشرح المكتوب فوق هو الدليل، والأرقام بتاعتك من الخطة. الفيديو بينزل مرة واحدة وبيشتغل بعد كده من غير إنترنت.</p>';
     } else if (ex.vid) {
       body += '<div class="frame-wrap"><iframe src="https://www.youtube-nocookie.com/embed/' + ex.vid + '?rel=0&modestbranding=1&playsinline=1&hl=ar" title="' + esc(ex.ar) + '" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen loading="lazy"></iframe></div>' +
         '<div class="sheet-links"><a class="pri" href="https://www.youtube.com/watch?v=' + ex.vid + '" target="_blank" rel="noopener">افتح على يوتيوب</a></div>';
