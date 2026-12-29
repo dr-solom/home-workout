@@ -458,7 +458,7 @@
         '<div class="detail-row"><span class="tag t-ok">اعملها صح</span><span>' + numIso(esc(ex.correct)) + '</span></div>' +
         '<div class="detail-row"><span class="tag t-mis">أشهر غلطة</span><span>' + numIso(esc(ex.mistake)) + '</span></div>' +
         '<div class="detail-row"><span class="tag t-easy">صعب عليك؟</span><span>' + numIso(esc(ex.easier)) + '</span></div></div>' +
-        '<p class="sheet-note">الفيديو صامت — الشرح المكتوب فوق هو الدليل، والأرقام بتاعتك من الخطة. الفيديو بينزل مرة واحدة وبيشتغل بعد كده من غير إنترنت.</p>';
+        '<p class="sheet-note">الفيديو بينزل مرة واحدة وبيشتغل بعد كده من غير إنترنت. الأرقام (المجموعات والعدات والراحة) بتاعتك من الخطة اللي فوق.</p>';
     } else if (ex.vid) {
       body += '<div class="frame-wrap"><iframe src="https://www.youtube-nocookie.com/embed/' + ex.vid + '?rel=0&modestbranding=1&playsinline=1&hl=ar" title="' + esc(ex.ar) + '" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen loading="lazy"></iframe></div>' +
         '<div class="sheet-links"><a class="pri" href="https://www.youtube.com/watch?v=' + ex.vid + '" target="_blank" rel="noopener">افتح على يوتيوب</a></div>';

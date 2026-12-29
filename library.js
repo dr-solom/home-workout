@@ -45,7 +45,7 @@ window.LIB = [
  },
  {
   "id": "a3",
-  "ar": "Pike push-up",
+  "ar": "بايك بوش أب",
   "en": "Pike push-up",
   "cat": "push",
   "eq": "none",
@@ -89,7 +89,7 @@ window.LIB = [
  },
  {
   "id": "a5",
-  "ar": "Crunch",
+  "ar": "كرنش",
   "en": "Crunch",
   "cat": "core",
   "eq": "none",
@@ -155,7 +155,7 @@ window.LIB = [
  },
  {
   "id": "b8",
-  "ar": "Glute bridge",
+  "ar": "جسر المؤخرة",
   "en": "Glute bridge",
   "cat": "legs",
   "eq": "none",
@@ -177,7 +177,7 @@ window.LIB = [
  },
  {
   "id": "b9",
-  "ar": "Wall sit",
+  "ar": "وول سيت",
   "en": "Wall sit",
   "cat": "legs",
   "eq": "none",
@@ -221,7 +221,7 @@ window.LIB = [
  },
  {
   "id": "c11",
-  "ar": "Burpees",
+  "ar": "بيربيز",
   "en": "Burpee",
   "cat": "full",
   "eq": "none",
@@ -243,7 +243,7 @@ window.LIB = [
  },
  {
   "id": "c12",
-  "ar": "Mountain climbers",
+  "ar": "ماونتن كلايمرز",
   "en": "Mountain climbers",
   "cat": "cardio",
   "eq": "none",
@@ -287,7 +287,7 @@ window.LIB = [
  },
  {
   "id": "c14",
-  "ar": "Hollow hold",
+  "ar": "هولو هولد",
   "en": "Hollow hold",
   "cat": "core",
   "eq": "none",
