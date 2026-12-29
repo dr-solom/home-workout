@@ -83,7 +83,7 @@
   function targetLine(ex, w) {
     var t = target(ex, w);
     var out = '<span class="target">هدف الأسبوع ده: <bdi dir="ltr">' + t.val + '</bdi> ' + t.unit + '</span>';
-    if (t.capped) out += ' <span class="hard">· صعّب الحركة: ' + ex.prog.hard + '</span>';
+    if (t.capped) out += '<span class="hard-line">صعّب الحركة: ' + esc(ex.prog.hard) + '</span>';
     return out;
   }
 
@@ -179,7 +179,7 @@
       var rows = day.ex.map(function (ex) {
         var t = target(ex, w);
         var right = '<span class="tg num"><bdi dir="ltr">' + t.val + '</bdi> ' + t.unit + '</span>';
-        var sub = t.capped ? '<div class="plan-row" style="border:0;padding:0 0 8px"><span class="nm" style="color:var(--muted);font-size:12px">صعّب الحركة: ' + esc(ex.prog.hard) + '</span></div>' : '';
+        var sub = t.capped ? '<div class="plan-row plan-hard"><span class="nm">صعّب الحركة: ' + esc(ex.prog.hard) + '</span></div>' : '';
         return '<div class="plan-row"><span class="nm">' + esc(ex.ar) + '</span>' + right + '</div>' + sub;
       }).join('');
       return '<div class="plan-card"><div class="section-head" style="margin:0 0 6px"><h2>يوم ' + day.id + ' — ' + esc(day.title) + '</h2></div>' + rows + '</div>';

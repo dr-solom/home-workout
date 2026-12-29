@@ -160,7 +160,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 }
 .dose b{font-size:17px;font-weight:900;color:var(--lemon);line-height:1;direction:ltr;unicode-bidi:isolate}
 .dose small{font-size:10.5px;font-weight:700;color:#DCD2B4;margin-inline-start:3px}
-.ex-sub{font-size:11.5px;color:var(--muted);margin-top:6px}
+.ex-sub{font-size:11.5px;color:var(--muted);margin-top:6px;display:grid;gap:4px;line-height:1.55}
+.hard-line{display:block;color:var(--orange);font-weight:800;font-size:11.5px}
 .ex-sub .target{color:var(--orange);font-weight:800}
 
 .sets{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
@@ -227,6 +228,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .plan-card{border-radius:var(--r-md);background:var(--card);border:1px solid var(--line);padding:16px;margin-top:12px}
 .plan-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
 .plan-row:last-child{border-bottom:0}
+.plan-row.plan-hard{border-bottom:0;padding:0 0 10px;margin-top:-4px}
+.plan-row.plan-hard .nm{color:var(--orange);font-size:12px;font-weight:700;line-height:1.5}
 .plan-row .nm{flex:1;min-width:0}
 .plan-row .tg{font-weight:900;color:var(--lemon);white-space:nowrap;font-size:13px}
 .plan-row .hard{font-weight:800;color:var(--orange);font-size:12px}
