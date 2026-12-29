@@ -451,7 +451,8 @@
     var body = '<div class="sheet-head"><h3>' + esc(ex.ar) + ' — <bdi dir="ltr">' + (ex.sets && ex.sets !== '-' ? ex.sets + '×' : '') + esc(ex.reps) + ' ' + esc(ex.unit) + '</bdi></h3>' +
       '<button class="x-btn" data-close="1" type="button">✕</button></div>';
     if (ex.local) {
-      body += '<div class="frame-wrap"><video class="exvid" controls playsinline preload="metadata" poster="' + esc(ex.poster) + '" src="' + esc(ex.local) + '"></video></div>' +
+      body += '<div class="frame-wrap"><video class="exvid" controls playsinline preload="metadata" poster="' + esc(ex.poster) + '" src="' + esc(ex.local) + '"></video>' +
+        '<div class="vid-load" aria-hidden="true"><span></span><span></span><span></span></div></div>' +
         '<div class="sheet-detail">' +
         '<div class="detail-row"><span class="tag t-ok">اعملها صح</span><span>' + numIso(esc(ex.correct)) + '</span></div>' +
         '<div class="detail-row"><span class="tag t-mis">أشهر غلطة</span><span>' + numIso(esc(ex.mistake)) + '</span></div>' +
@@ -469,6 +470,14 @@
     }
     sheetBody.innerHTML = body;
     sheet.hidden = false;
+    var vd = sheetBody.querySelector('video.exvid');
+    if (vd) {
+      var kill = function () { var l = sheetBody.querySelector('.vid-load'); if (l) l.remove(); vd.setAttribute('data-ready', '1'); };
+      if (vd.readyState >= 2) kill();
+      vd.addEventListener('loadeddata', kill, { once: true });
+      vd.addEventListener('canplay', kill, { once: true });
+      setTimeout(kill, 4000);
+    }
   }
   function closeSheet() {
     var v = sheetBody.querySelector('video'); if (v) { try { v.pause(); } catch (e) {} }
