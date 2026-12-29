@@ -74,6 +74,7 @@ window.PLAN = (function () {
       reps: r[0] === r[1] ? String(r[0]) : r[0] + '-' + r[1],
       correct: e.correct, mistake: e.mistake, easier: e.easier, harder: e.harder || '',
       vid: e.vid || '', ch: e.ch || '', dur: e.dur || '', lang: e.lang || '', alt_vid: e.alt_vid || '',
+      local: e.local || '', poster: e.poster || '',
       prog: { low: r[0], high: r[1], unit: e.unit, step: step, cap: cap, hard: e.harder || '' }
     };
   }

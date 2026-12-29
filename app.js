@@ -450,11 +450,16 @@
     var ex = findEx(id); if (!ex) return;
     var body = '<div class="sheet-head"><h3>' + esc(ex.ar) + ' — <bdi dir="ltr">' + (ex.sets && ex.sets !== '-' ? ex.sets + '×' : '') + esc(ex.reps) + ' ' + esc(ex.unit) + '</bdi></h3>' +
       '<button class="x-btn" data-close="1" type="button">✕</button></div>';
-    if (ex.vid) {
+    if (ex.local) {
+      body += '<div class="frame-wrap"><video class="exvid" controls playsinline preload="metadata" poster="' + esc(ex.poster) + '" src="' + esc(ex.local) + '"></video></div>' +
+        '<div class="sheet-detail">' +
+        '<div class="detail-row"><span class="tag t-ok">اعملها صح</span><span>' + numIso(esc(ex.correct)) + '</span></div>' +
+        '<div class="detail-row"><span class="tag t-mis">أشهر غلطة</span><span>' + numIso(esc(ex.mistake)) + '</span></div>' +
+        '<div class="detail-row"><span class="tag t-easy">صعب عليك؟</span><span>' + numIso(esc(ex.easier)) + '</span></div></div>' +
+        '<p class="sheet-note">الفيديو بينزل مرة واحدة وبيشتغل بعد كده من غير إنترنت.</p>';
+    } else if (ex.vid) {
       body += '<div class="frame-wrap"><iframe src="https://www.youtube-nocookie.com/embed/' + ex.vid + '?rel=0&modestbranding=1&playsinline=1&hl=ar" title="' + esc(ex.ar) + '" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen loading="lazy"></iframe></div>' +
-        '<div class="sheet-links"><a class="pri" href="https://www.youtube.com/watch?v=' + ex.vid + '" target="_blank" rel="noopener">افتح على يوتيوب</a>' +
-        (ex.alt_vid ? '<a href="https://www.youtube.com/watch?v=' + ex.alt_vid + '" target="_blank" rel="noopener">فيديو أطول (اختياري)</a>' : '') + '</div>' +
-        '<p class="sheet-note">لو الفيديو مش بيفتح، اضغط «افتح على يوتيوب». الفيديو محتاج إنترنت.</p>';
+        '<div class="sheet-links"><a class="pri" href="https://www.youtube.com/watch?v=' + ex.vid + '" target="_blank" rel="noopener">افتح على يوتيوب</a></div>';
     } else {
       body += '<div class="sheet-detail">' +
         '<div class="detail-row"><span class="tag t-ok">اعملها صح</span><span>' + numIso(esc(ex.correct)) + '</span></div>' +
@@ -465,7 +470,10 @@
     sheetBody.innerHTML = body;
     sheet.hidden = false;
   }
-  function closeSheet() { sheet.hidden = true; sheetBody.innerHTML = ''; }
+  function closeSheet() {
+    var v = sheetBody.querySelector('video'); if (v) { try { v.pause(); } catch (e) {} }
+    sheet.hidden = true; sheetBody.innerHTML = '';
+  }
 
   /* ---------------- welcome ---------------- */
   function maybeWelcome() {
