@@ -360,10 +360,10 @@ window.DATA = {
      "sets": "-",
      "reps": "20-30 دقيقة",
      "video": "https://www.youtube.com/watch?v=0q8meJHEE6s",
-     "vid": "ukZb8YBLbxo",
+     "vid": "0q8meJHEE6s",
      "channel": "CNNArabic",
      "lang": "ar",
-     "dur": "11:38",
+     "dur": "1:58",
      "mistake": "خطوات طويلة جداً والجسم مايل لقدام",
      "correct": "خطوات أقصر وأسرع، جسم مستقيم، كتف مرتاح، نفس منتظم",
      "easier": "ابدأ 15 دقيقة وزوّد 5 دقايق كل أسبوع",
@@ -375,8 +375,6 @@ window.DATA = {
       "cap": 40,
       "hard": "زوّد السرعة أو امشي على أرض فيها طلعة"
      },
-     "video_id": "0q8meJHEE6s",
-     "duration": "1:58",
      "alt_video": "https://www.youtube.com/watch?v=ukZb8YBLbxo"
     }
    ]
