@@ -181,7 +181,7 @@
       '<button class="back" data-back="1" type="button">‹ كل الأيام</button>' +
       '<div class="day-title"><span class="day-letter">' + day.id + '</span><h2>' + esc(day.title) + '</h2></div>' +
       '<div class="daybar' + (p.pct >= 100 ? ' full' : '') + '" id="daybar">' +
-      '<div class="lbl"><span>تقدم النهارده</span><b><span class="num">' + p.done + ' / ' + p.total + '</span> · ' + p.pct + '%</b></div>' +
+      '<div class="lbl"><span>تقدم النهارده</span><b><span class="num" dir="ltr">' + p.done + ' / ' + p.total + '</span> · <span class="num" dir="ltr">' + p.pct + '%</span></b></div>' +
       '<div class="track"><i style="width:' + p.pct + '%"></i></div></div>' +
       '<section class="warmup" id="warmup"><button class="warmup-head" data-warm="1" type="button">' +
       '<span class="w-ico"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3s5 4.2 5 8.6a5 5 0 0 1-10 0c0-1.6.7-3 1.6-4.2.4 1 1.2 1.9 2.1 2.2C10.9 7.6 11.4 5.2 12 3z" fill="currentColor"/></svg></span>' +
